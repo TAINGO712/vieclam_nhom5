@@ -18,6 +18,9 @@ function createApp({ probe = checkDatabase, locationDb } = {}) {
     }
   });
   app.use('/api/locations', require('./routes/locationRoutes')({ db: locationDb }));
+  // D01 foundation: jobRoutes is intentionally NOT mounted here. Only the
+  // isolated test app mounts it. Open public reads after D02/D07A/D15B/D07
+  // integrate auth, schema, visibility and complete query semantics.
   app.use((req, res, next) => next(new ApiError(404, 'NOT_FOUND', 'Đường dẫn không tồn tại.')));
   app.use(errorHandler);
   return app;

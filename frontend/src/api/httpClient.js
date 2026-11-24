@@ -1,7 +1,7 @@
 const baseUrl = new URL(import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080');
 
 export async function httpClient(path, options = {}) {
-  const { token, json, responseType = 'json', ...request } = options;
+  const { token, json, responseType = 'json', onResponse, ...request } = options;
   const url = new URL(path, baseUrl);
 
   if (url.origin !== baseUrl.origin) {
@@ -18,6 +18,7 @@ export async function httpClient(path, options = {}) {
   }
 
   const response = await fetch(url, { ...request, headers, body });
+  onResponse?.(response);
 
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
