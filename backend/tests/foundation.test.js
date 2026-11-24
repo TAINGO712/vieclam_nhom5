@@ -42,10 +42,10 @@ test('Health thất bại trả 503 và không lộ lỗi DB (probe giả lập)
   });
 });
 
-test('Chưa mount API nghiệp vụ hoặc route xác minh NTD', async () => {
+test('Chưa mount API các đợt sau hoặc route xác minh NTD', async () => {
   await withServer(async () => {}, async base => {
     for (const [method, route] of [['GET', '/api/jobs'], ['POST', '/api/auth/register'],
-      ['GET', '/api/admin/employers'], ['GET', '/api/locations/provinces']]) {
+      ['GET', '/api/admin/employers']]) {
       const res = await fetch(base + route, { method });
       assert.equal(res.status, 404);
       assert.equal((await res.json()).error.code, 'NOT_FOUND');
@@ -53,7 +53,7 @@ test('Chưa mount API nghiệp vụ hoặc route xác minh NTD', async () => {
   });
 });
 
-test('PostgreSQL thật: DB đích, timezone, sáu checksum và health HTTP', async () => {
+test('PostgreSQL thật: DB đích, timezone, checksum migration và health HTTP', async () => {
   try {
     const db = getPool();
     const client = await db.connect();
@@ -64,7 +64,8 @@ test('PostgreSQL thật: DB đích, timezone, sáu checksum và health HTTP', as
       assert.equal(env.timezone, 'Asia/Ho_Chi_Minh');
       const migrations = await readMigrations(path.join(__dirname, '../migrations'));
       const { rows } = await client.query('SELECT version,filename,checksum FROM schema_migrations ORDER BY version');
-      assert.equal(rows.length, 6);
+      assert.equal(rows.length, migrations.length);
+      assert.ok(rows.length >= 6);
       assert.deepEqual(rows, migrations.map(({ version, filename, checksum }) => ({ version, filename, checksum })));
       await client.query('ROLLBACK');
     } finally { client.release(); }

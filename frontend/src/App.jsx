@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { httpClient } from './api/httpClient.js';
+import { lazy, Suspense } from 'react';
+
+const LocationPreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/dev/LocationPreviewPage.jsx')) : null;
 
 function FoundationPage() {
   const [connection, setConnection] = useState('loading');
@@ -33,6 +36,7 @@ function FoundationPage() {
 
 export default function App() {
   return <Routes>
+    {import.meta.env.DEV && <Route path="/dev/locations" element={<Suspense fallback={<p>Đang tải…</p>}><LocationPreviewPage /></Suspense>} />}
     <Route path="/" element={<FoundationPage />} />
     <Route path="*" element={<main className="foundation"><h1>Trang không tồn tại</h1><Link to="/">Về trang chủ</Link></main>} />
   </Routes>;
