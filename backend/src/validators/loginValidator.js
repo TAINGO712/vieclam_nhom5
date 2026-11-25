@@ -7,8 +7,8 @@ function loginInput(body) {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const details = [];
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) details.push({ field: 'email', reason: 'Email không hợp lệ.' });
-  // Do not trim or apply registration password rules to existing credentials.
-  if (typeof body.password !== 'string' || !body.password.length) details.push({ field: 'password', reason: 'Vui lòng nhập mật khẩu.' });
+  // Existing credentials need no registration minimum; preserve whitespace.
+  if (typeof body.password !== 'string' || !body.password.length || body.password.length > 128) details.push({ field: 'password', reason: 'Nhập mật khẩu không rỗng, tối đa 128 ký tự.' });
   if (details.length) throw new ApiError(400, 'VALIDATION_ERROR', 'Dữ liệu đăng nhập không hợp lệ.', details);
   return { email, password: body.password };
 }

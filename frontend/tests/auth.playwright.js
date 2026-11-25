@@ -10,7 +10,7 @@ async (page) => {
   await page.unrouteAll({ behavior: 'wait' }); await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(base + '/login'); await page.evaluate(() => sessionStorage.clear()); await page.reload();
   await page.getByRole('heading', { name: 'Đăng nhập', exact: true }).waitFor();
-  check('Guest sees one login form, no role selector or public Admin registration', await page.locator('form').count() === 1 && await page.locator('select').count() === 0 && await page.locator('a[href="/register"]').count() === 0);
+  check('Guest sees one login form without role selector and a registration link', await page.locator('form').count() === 1 && await page.locator('select').count() === 0 && await page.locator('a[href="/register"]').count() === 1);
   await page.screenshot({ path: 'docs/testing/d02-login-desktop.png', fullPage: true });
   await page.getByLabel('Email', { exact: true }).fill('student@d02.example.invalid');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('wrong');

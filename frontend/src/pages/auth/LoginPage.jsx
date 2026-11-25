@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { login } from '../../api/authApi.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
-import { loginDestination } from '../../auth/returnTo.js';
+import { loginDestination, safeReturnTo } from '../../auth/returnTo.js';
 import '../../styles/auth.css';
 export default function LoginPage() {
   const { user, signIn } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [query] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -15,6 +16,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const pending = useRef(false);
   const returnTo = query.getAll('return_to').length === 1 ? query.get('return_to') : null;
+  const registerReturn = safeReturnTo(returnTo,'STUDENT');
   if (user) return <Navigate replace to={loginDestination(returnTo, user.role)} />;
   async function submit(event) {
     event.preventDefault();
@@ -32,5 +34,5 @@ export default function LoginPage() {
     <label htmlFor="login-email">Email</label><input id="login-email" name="email" type="email" autoComplete="username" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} disabled={busy} />
     <label htmlFor="login-password">Mật khẩu</label><div className="password-input"><input id="login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} disabled={busy} /><button type="button" aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Ẩn' : 'Hiện'}</button></div>
     {error && <p className="auth-error" role="alert">{error}</p>}<button type="submit" className="primary-button auth-submit" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập →'}</button>
-    </form><p className="auth-footnote">Thông tin đăng nhập của bạn được giữ riêng tư.</p></section></main>;
+    </form>{location.state?.registered && <p className="auth-return-note" role="status">Đăng ký thành công. Vui lòng đăng nhập để tiếp tục.</p>}<p>Chưa có tài khoản? <Link to={'/register'+(registerReturn ? '?'+new URLSearchParams({return_to:registerReturn}) : '')}>Đăng ký</Link></p><p className="auth-footnote">Thông tin đăng nhập của bạn được giữ riêng tư.</p></section></main>;
 }

@@ -56,7 +56,7 @@ test('D02 validation: field lạ/role, JSON, media type, field thiếu, không �
   }
   assert.equal((await request('/api/auth/login', { method: 'POST', body: 'email=test' })).status, 415);
   assert.equal((await request('/api/auth/login?role=ADMIN', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).body.error.code, 'INVALID_QUERY');
-  assert.equal((await request('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'ADMIN' }) })).status, 404);
+  assert.equal((await request('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'ADMIN' }) })).body.error.code, 'ROLE_NOT_ALLOWED');
   assert.equal((await request('/api/admin/users')).status, 404);
 });
 test('D02 guard: thiếu/sai/hết hạn chữ ký, thuật toán, claims, version, ID và tài khoản không còn tồn tại', async () => {

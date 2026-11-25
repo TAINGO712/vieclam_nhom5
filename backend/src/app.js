@@ -4,7 +4,7 @@ const cors = require('cors');
 const { checkDatabase } = require('./config/db');
 const { ApiError, errorHandler } = require('./middleware/errorHandler');
 
-function createApp({ probe = checkDatabase, locationDb, authDb, jwtSecret, corsOrigin } = {}) {
+function createApp({ probe = checkDatabase, locationDb, authDb, jwtSecret, corsOrigin, logoStorage } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(cors({ origin: corsOrigin || process.env.CORS_ORIGIN || 'http://localhost:5173' }));
@@ -19,6 +19,7 @@ function createApp({ probe = checkDatabase, locationDb, authDb, jwtSecret, corsO
   });
   app.use('/api/locations', require('./routes/locationRoutes')({ db: locationDb }));
   app.use('/api/auth', require('./routes/authRoutes')({ db: authDb, secret: jwtSecret }));
+  app.use('/api', require('./routes/registrationRoutes').registrationRoutes({ db:authDb, secret:jwtSecret, storage:logoStorage }));
   // D01 foundation: jobRoutes is intentionally NOT mounted here. Only the
   // isolated test app mounts it. Open public reads after D02/D07A/D15B/D07
   // integrate auth, schema, visibility and complete query semantics.
