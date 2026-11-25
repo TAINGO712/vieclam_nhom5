@@ -23,7 +23,7 @@ async (page,fixture,{inspect,db})=>{
   const options=await page.getByLabel('Tỉnh/thành phố',{exact:true}).locator('option').evaluateAll(items=>items.map(x=>x.value).filter(Boolean));
   await page.getByLabel('Tỉnh/thành phố',{exact:true}).selectOption(options.find(x=>x!==fixture.location.province_code));
   check('Changing province clears ward',await page.getByLabel('Phường/xã/đặc khu',{exact:true}).inputValue()==='');
-  check('Schedule unavailable message and disabled send',await page.getByRole('button',{name:'Gửi kiểm duyệt (chưa sẵn sàng)',exact:true}).isDisabled()&&(await page.locator('#create-job-availability').innerText()).includes('chưa được lưu'));
+  check('D07A schedule editor and send available',await page.getByRole('button',{name:'Gửi kiểm duyệt',exact:true}).isEnabled() && await page.getByLabel('Loại lịch',{exact:true}).count()===1);
   check('No required workers field',await page.locator('[name="required_workers"]').count()===0);
   await db.query('UPDATE job_categories SET is_active=false WHERE category_id=$1',[fixture.activeCategory.category_id]);
   await page.getByRole('button',{name:'Tải lại ngành nghề',exact:true}).click();await category.getByRole('option',{name:'Ngành nghề không còn khả dụng',exact:true}).waitFor({state:'attached'});

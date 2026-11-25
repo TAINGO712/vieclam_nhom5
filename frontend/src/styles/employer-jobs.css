@@ -25,6 +25,10 @@
 .employer-job-form button { justify-self: start; margin-top: 0; }
 .employer-salary-fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
 .employer-job-notice { max-width: 850px; background: #eaf3f8; padding: 18px; border-radius: 8px; line-height: 1.6; }
-.employer-schedule-placeholder { background: #f4f7f8; padding: 18px; border-radius: 8px; }
-.employer-schedule-placeholder h2 { margin-top: 0; }
+.job-editor-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 22px; }
+.schedule-editor { display: grid; gap: 16px; min-width: 0; }
+.schedule-editor h2 { margin-bottom: 0; }
+.schedule-dates, .schedule-slot-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: 16px; }
+.schedule-slot { border: 1px solid #afc0c9; border-radius: 8px; min-width: 0; padding: 18px; }
+.schedule-slot button { margin-top: 16px; }
 @media (max-width: 640px) { .employer-panel { padding: 18px; } .employer-job-card { padding: 16px; } .employer-salary-fields { grid-template-columns: 1fr; } .employer-job-pagination { gap: 12px; } }

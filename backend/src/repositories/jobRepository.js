@@ -36,8 +36,43 @@ function jobRepository(db) {
 function ownerSummary(row) {
   return {...summary(row),moderation_reason:row.moderation_reason,moderated_at:iso(row.moderated_at),moderated_by:row.moderated_by};
 }
+function ownerDetail(row) {return {...detail(row),moderation_reason:row.moderation_reason,moderated_at:iso(row.moderated_at),moderated_by:row.moderated_by};}
+const writeFields=['title','description','category_id','work_time','salary_min','salary_max','salary_unit','province_code','ward_code','city','location_detail','schedule_type','schedule_mode','schedule_start_date','schedule_end_date'];
 function employerJobRepository(db) {
   return {
+    async find(id,{lock=false}={}) {
+      // One statement keeps the job, slots and history predicate in one snapshot.
+      const row=(await db.query(`SELECT j.*,j.schedule_start_date::text,j.schedule_end_date::text,e.display_name,
+        CASE WHEN e.logo_storage_key IS NOT NULL THEN '/api/employers/' || e.user_id || '/logo' ELSE NULL END AS logo_url,
+        c.name AS category_name,u.role AS employer_role,u.account_status,
+        COALESCE((SELECT jsonb_agg(CASE WHEN j.schedule_type='ONE_TIME' THEN
+          jsonb_build_object('job_slot_id',s.job_slot_id::text,'start_at',s.start_at,'end_at',s.end_at)
+          ELSE jsonb_build_object('job_slot_id',s.job_slot_id::text,'day_of_week',s.day_of_week,'start_time',to_char(s.start_time,'HH24:MI'),'end_time',to_char(s.end_time,'HH24:MI')) END
+          ORDER BY s.day_of_week,s.start_time,s.start_at,s.job_slot_id) FROM job_time_slots s WHERE s.job_id=j.job_id),'[]'::jsonb) AS time_slots
+        FROM job_posts j JOIN employer_profiles e ON e.user_id=j.employer_id
+        JOIN users u ON u.user_id=j.employer_id JOIN job_categories c USING(category_id)
+        WHERE j.job_id=$1 ${lock?'FOR UPDATE OF j':''}`,[id])).rows[0];
+      if(row && row.schedule_type==='ONE_TIME')row.time_slots=row.time_slots.map(s=>({...s,start_at:iso(s.start_at),end_at:iso(s.end_at)}));
+      return row;
+    },
+    async hasApplications(id,student) {
+      return (await db.query('SELECT 1 FROM applications WHERE job_id=$1 AND ($2::bigint IS NULL OR student_id=$2) LIMIT 1',[id,student??null])).rowCount>0;
+    },
+    async insert(owner,input) {
+      const {rows:[row]}=await db.query(`INSERT INTO job_posts(employer_id,${writeFields.join(',')}) VALUES($1,${writeFields.map((_,i)=>'$'+(i+2)).join(',')}) RETURNING job_id`,[owner,...writeFields.map(k=>input[k]??null)]);
+      return row.job_id;
+    },
+    async update(id,input) {
+      await db.query(`UPDATE job_posts SET ${writeFields.map((k,i)=>k+'=$'+(i+2)).join(',')},updated_at=clock_timestamp(),
+        moderation_status='PENDING',moderation_reason=NULL,moderated_by=NULL,moderated_at=NULL WHERE job_id=$1`,[id,...writeFields.map(k=>input[k]??null)]);
+    },
+    async replaceSlots(id,input) {
+      await db.query('DELETE FROM job_time_slots WHERE job_id=$1',[id]);
+      for(const slot of input.time_slots) {
+        await db.query(`INSERT INTO job_time_slots(job_id,day_of_week,start_time,end_time,start_at,end_at) VALUES($1,$2,$3,$4,$5,$6)`,
+          [id,slot.day_of_week??null,slot.start_time??null,slot.end_time??null,slot.start_at??null,slot.end_at??null]);
+      }
+    },
     async list(owner,{status,moderation_status,page,size}) {
       // One statement gives items and total the same PostgreSQL snapshot.
       const {rows} = await db.query(`WITH filtered AS (
@@ -59,4 +94,4 @@ function employerJobRepository(db) {
     },
   };
 }
-module.exports={jobRepository,summary,detail,ownerSummary,employerJobRepository};
+module.exports={jobRepository,summary,detail,ownerSummary,ownerDetail,employerJobRepository};

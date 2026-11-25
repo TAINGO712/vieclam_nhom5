@@ -26,9 +26,12 @@ module.exports.employerJobRoutes = function employerJobRoutes(options) {
     if (req.headers['transfer-encoding'] || (req.headers['content-length'] && req.headers['content-length']!=='0')) return next(new ApiError(400,'INVALID_QUERY','GET không nhận body.'));
     next();
   },controller.list);
-  router.post('/jobs',...guards,noQuery,(req,res,next)=>{
+  const jsonBody=(req,res,next)=>{
     if (!req.is('application/json')) return next(new ApiError(415,'UNSUPPORTED_MEDIA_TYPE','Yêu cầu dùng JSON.'));
     next();
-  },express.json({limit:'128kb'}),controller.create);
+  };
+  router.post('/jobs',...guards,noQuery,jsonBody,express.json({limit:'128kb'}),controller.create);
+  router.patch('/jobs/:jobId',...guards,noQuery,jsonBody,express.json({limit:'128kb'}),controller.update);
+  router.get('/jobs/:jobId',noQuery,(req,res,next)=>req.headers.authorization===undefined?next():requireAuth(options)(req,res,next),controller.detail);
   return router;
 };

@@ -7,7 +7,7 @@ const {chromium} = require('playwright');
 const {openRegistrationFixture,SECRET} = require('./helpers/registrationFixture');
 const {hashPassword} = require('../src/services/authService');
 const {createApp} = require('../src/app');
-async function runEmployerJobsBrowser({inspect}={}) {
+async function runEmployerJobsBrowser({inspect,scenario='employer-jobs'}={}) {
   if(process.env.NODE_ENV!=='test')throw Error('D05 browser runner requires NODE_ENV=test.');
   let db,server,vite,browser,page;
   try {
@@ -35,7 +35,8 @@ async function runEmployerJobsBrowser({inspect}={}) {
     let viteError='';vite.stderr.on('data',data=>{viteError+=data;});
     for(let i=0;i<100;i++) {if(vite.exitCode!==null)throw Error('Vite failed: '+viteError);try{if((await fetch(fixture.base)).ok)break;}catch{}if(i===99)throw Error('Vite startup timeout');await new Promise(resolve=>setTimeout(resolve,100));}
     browser=await chromium.launch({channel:'msedge',headless:true});page=await browser.newPage();page.setDefaultTimeout(12000);
-    const run=eval('('+await fs.readFile(path.join(frontend,'tests/employer-jobs.playwright.js'),'utf8')+')');
+    const script=scenario==='schedule'?'schedule.playwright.js':'employer-jobs.playwright.js';
+    const run=eval('('+await fs.readFile(path.join(frontend,'tests',script),'utf8')+')');
     return await run(page,fixture,{inspect,db});
   } catch(error) {if(page)console.error((await page.locator('main').innerText().catch(()=>'' )).slice(0,1000));throw error;}
   finally {if(browser)await browser.close();if(vite && vite.exitCode===null){const stopped=once(vite,'exit');vite.kill();await stopped;}if(server)await new Promise(resolve=>server.close(resolve));if(db)await db.end();}
