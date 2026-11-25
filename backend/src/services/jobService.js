@@ -18,4 +18,36 @@ function jobService(repository) {
     },
   };
 }
-module.exports={jobService};
+function employerJobService({db} = {}) {
+  const {getPool} = require('../config/db');
+  const {employerJobRepository} = require('../repositories/jobRepository');
+  const {jobCategoryRepository} = require('../repositories/jobCategoryRepository');
+  const {recheckAuthAfterLock} = require('./authService');
+  const pool = () => db || getPool();
+  return {
+    async list(auth,query) { return employerJobRepository(pool()).list(auth.user_id,query); },
+    async create(claims,input) {
+      const client = await pool().connect();
+      try {
+        await client.query('BEGIN');
+        const auth = await recheckAuthAfterLock(client,claims);
+        if (auth.role!=='EMPLOYER') throw new ApiError(403,'ROLE_FORBIDDEN','Chỉ nhà tuyển dụng được tạo tin.');
+        const repo = employerJobRepository(client);
+        if (!await repo.lockProfile(auth.user_id)) throw new ApiError(500,'PROFILE_INCONSISTENT','Tài khoản chưa có hồ sơ nhà tuyển dụng.');
+        const category = await jobCategoryRepository(client).lock(input.category_id);
+        if (!category) throw new ApiError(400,'CATEGORY_NOT_FOUND','Ngành nghề không tồn tại.');
+        if (!category.is_active) throw new ApiError(400,'CATEGORY_INACTIVE','Ngành nghề đã ngừng sử dụng.',[{field:'category_id',reason:'Chọn ngành nghề đang hoạt động.'}]);
+        const location = await repo.lockLocation(input.province_code,input.ward_code);
+        if (!location) throw new ApiError(400,'INVALID_LOCATION','Địa bàn không hợp lệ.',[{field:'ward_code',reason:'Chọn phường/xã đang hoạt động thuộc tỉnh đã chọn.'}]);
+        if (input.city!==undefined && input.city!==location.city) throw new ApiError(400,'INVALID_LOCATION','Tên tỉnh/thành phố không khớp mã địa bàn.');
+        // D05 checkpoint: no INSERT or COMMIT until D07A validates and persists
+        // the structured schedule in this same transaction. Never create a
+        // legacy-style job without slots, even if the caller supplies slots.
+        throw new ApiError(503,'FEATURE_NOT_READY','Chưa thể gửi tin: phần lịch ca đang được hoàn thiện.');
+      } finally {
+        try { await client.query('ROLLBACK'); } finally { client.release(); }
+      }
+    },
+  };
+}
+module.exports={jobService,employerJobService};

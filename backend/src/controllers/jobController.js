@@ -18,4 +18,12 @@ function jobController(service) {
     }),
   };
 }
-module.exports={jobController};
+function employerJobController(options) {
+  const service = require('../services/jobService').employerJobService(options);
+  const {employerJobQuery,jobInput} = require('../validators/jobInputValidator');
+  return {
+    async list(req,res) { res.json(await service.list(req.auth,employerJobQuery(new URL(req.originalUrl,'http://localhost').searchParams))); },
+    async create(req,res) { await service.create(req.authClaims,jobInput(req.body)); },
+  };
+}
+module.exports={jobController,employerJobController};

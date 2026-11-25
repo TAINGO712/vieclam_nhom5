@@ -1,6 +1,6 @@
 'use strict';
-// D01 foundation adapter. Not imported by the production app/server.
-// SQL fragments/DTO adapted from the read-only legacy repository; no legacy writes.
+// Shared job DTOs; public read adapter remains in the D01 test harness.
+// Employer management reads are mounted separately; no legacy writes.
 const iso=value=>value ? new Date(value).toISOString() : null;
 function summary(row) {
   return {
@@ -33,4 +33,30 @@ function jobRepository(db) {
     },
   };
 }
-module.exports={jobRepository,summary,detail};
+function ownerSummary(row) {
+  return {...summary(row),moderation_reason:row.moderation_reason,moderated_at:iso(row.moderated_at),moderated_by:row.moderated_by};
+}
+function employerJobRepository(db) {
+  return {
+    async list(owner,{status,moderation_status,page,size}) {
+      // One statement gives items and total the same PostgreSQL snapshot.
+      const {rows} = await db.query(`WITH filtered AS (
+        SELECT j.*,j.schedule_start_date::text AS start_date_text,j.schedule_end_date::text AS end_date_text,
+          e.display_name,CASE WHEN e.logo_storage_key IS NOT NULL THEN '/api/employers/' || e.user_id || '/logo' ELSE NULL END AS logo_url,
+          c.name AS category_name
+        FROM job_posts j JOIN employer_profiles e ON e.user_id=j.employer_id JOIN job_categories c USING(category_id)
+        WHERE j.employer_id=$1 AND ($2::text IS NULL OR j.status=$2) AND ($3::text IS NULL OR j.moderation_status=$3)
+      ) SELECT items.*,totals.total_elements FROM (SELECT count(*) AS total_elements FROM filtered) totals
+        LEFT JOIN LATERAL (SELECT * FROM filtered ORDER BY created_at DESC,job_id DESC LIMIT $4 OFFSET $5) items ON true
+        ORDER BY items.created_at DESC,items.job_id DESC`,[owner,status ?? null,moderation_status ?? null,size,(page-1)*size]);
+      const total = Number(rows[0].total_elements);
+      return {data:rows.filter(row=>row.job_id!==null).map(row=>ownerSummary({...row,schedule_start_date:row.start_date_text,schedule_end_date:row.end_date_text})),meta:{page,size,total_elements:total,total_pages:Math.ceil(total/size)}};
+    },
+    async lockProfile(owner) { return (await db.query('SELECT user_id FROM employer_profiles WHERE user_id=$1 FOR UPDATE',[owner])).rows[0]; },
+    async lockLocation(province,ward) {
+      return (await db.query(`SELECT p.name AS city FROM administrative_provinces p JOIN administrative_wards w USING(province_code)
+        WHERE p.province_code=$1 AND w.ward_code=$2 AND p.is_active AND w.is_active FOR SHARE OF p,w`,[province,ward])).rows[0];
+    },
+  };
+}
+module.exports={jobRepository,summary,detail,ownerSummary,employerJobRepository};
