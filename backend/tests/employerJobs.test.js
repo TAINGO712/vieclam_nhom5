@@ -60,7 +60,7 @@ test('D05 API-12 owner-only, all lifecycle/moderation states, AND filters, stabl
   assert.equal((await request('/api/jobs',{body:input()})).body.error.code,'CATEGORY_INACTIVE');
   await db.query('UPDATE job_categories SET is_active=true WHERE category_id=$1',[category.category_id]);
 });
-test('D05 auth/role/account lock/token version protect both endpoints; public remains closed',async()=>{
+test('D05 writes enforce auth/role/account lock/token version; D07 public list is open',async()=>{
   for(const actor of [null,student,admin])for(const [path,options] of [['/api/employer/jobs',{}],['/api/jobs',{body:input()}]]) {
     const r=await request(path,{actor,...options});assert.equal(r.status,actor?403:401);assert.equal(r.body.error.code,actor?'ROLE_FORBIDDEN':'AUTH_REQUIRED');
   }
@@ -69,7 +69,8 @@ test('D05 auth/role/account lock/token version protect both endpoints; public re
   for(const path of ['/api/employer/jobs','/api/jobs'])assert.equal((await request(path,{actor:locked,...(path==='/api/jobs'?{body:input()}: {})})).body.error.code,'ACCOUNT_LOCKED');
   await db.query("UPDATE users SET account_status='ACTIVE' WHERE user_id=$1",[locked.user_id]);
   for(const path of ['/api/employer/jobs','/api/jobs'])assert.equal((await request(path,{actor:locked,...(path==='/api/jobs'?{body:input()}: {})})).body.error.code,'INVALID_TOKEN');
-  for(const path of ['/api/jobs','/api/jobs/1'])assert.equal((await request(path)).status,404);
+  assert.equal((await request('/api/jobs')).status,200);
+  assert.equal((await request('/api/jobs/1')).status,404);
 });
 test('D05 rejects unknown/duplicate/invalid queries, GET body and non-JSON POST',async()=>{
   for(const q of ['employer_id='+other.user_id,'status=OTHER','status=','moderation_status=other','page=0','page=1.5','size=101','page=9007199254740991&size=100','page=1&page=2','status=RECRUITING&status=FILLED','moderation_status=PENDING&moderation_status=APPROVED','size=%00'])assert.equal((await request('/api/employer/jobs?'+q)).body.error.code,'INVALID_QUERY',q);

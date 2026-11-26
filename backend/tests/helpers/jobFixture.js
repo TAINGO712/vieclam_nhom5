@@ -11,7 +11,7 @@ async function openJobFixture() {
     for(const table of ['users','employer_profiles','job_categories','job_posts','job_time_slots'])
       await client.query(`CREATE TEMP TABLE ${table} (LIKE public.${table} INCLUDING DEFAULTS) ON COMMIT DROP`);
     await client.query(`ALTER TABLE pg_temp.users ADD COLUMN IF NOT EXISTS account_status varchar(16), ADD COLUMN IF NOT EXISTS token_version integer;
-      ALTER TABLE pg_temp.employer_profiles ADD logo_url text;
+      ALTER TABLE pg_temp.employer_profiles ADD logo_storage_key text;
       ALTER TABLE pg_temp.job_posts ADD province_code varchar(16),ADD ward_code varchar(16),ADD moderation_status varchar(16),
         ADD moderation_reason text,ADD moderated_at timestamptz,ADD moderated_by bigint`);
     await client.query(`INSERT INTO pg_temp.users(user_id,email,password_hash,role,account_status,token_version) VALUES
