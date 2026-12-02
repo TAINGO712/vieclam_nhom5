@@ -15,3 +15,5 @@ Admin chỉ khóa/mở SV/NTD. LOCKED chặn login/API bảo vệ; JWT trước 
 Nguồn: SRS v2.1/phạm vi v4.1; Product Backlog v4.1; API Contract, Database Schema và Công nghệ v4.1; các quyết định phạm vi và BR đã duyệt. Không yêu cầu file quyết định D00 riêng. Sprint Plan v4.0 là bản lịch sử, tạm hoãn cập nhật; Roadmap Dxx trong Backlog v4.1 là nguồn thứ tự triển khai hiện hành.
 
 Không thay đổi nghiệp vụ đã duyệt; không triển khai D15A/xác minh NTD và không cập nhật Sprint Plan.
+
+Bổ sung theo yêu cầu Tài ngày 02/12/2026 cho tìm kiếm FR3: từ khóa vẫn tìm trong tiêu đề hoặc mô tả, bổ sung không phân biệt dấu tiếng Việt/đ/Đ và Unicode tổ hợp. Ô tìm kiếm đợi 400 ms sau lần nhập cuối (không gửi phần đang gõ qua IME); nút kính lúp hoặc Enter tìm ngay, thu gọn bộ lọc và cuộn đến kết quả. Xóa từ khóa áp dụng ngay, giữ lọc khác và về trang 1. Không đổi mã AC/endpoint/DTO; đây là yêu cầu mới bổ sung sau lần đối chiếu Word/Backlog 01/12 ở trên, chưa khẳng định các bản Word/Excel đã được đồng bộ nội dung bổ sung này.

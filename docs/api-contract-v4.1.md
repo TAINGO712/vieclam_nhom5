@@ -602,7 +602,7 @@ Kết quả: 200 data = JobSummary[] + meta.
 
 | Query | Kiểu | Quy tắc |
 | --- | --- | --- |
-| keyword | string <=200 | Trim; rỗng bỏ lọc; tìm title OR description không phân biệt hoa/thường. |
+| keyword | string <=200 | Trim; rỗng bỏ lọc; tìm chuỗi con trong title OR description không phân biệt hoa/thường và dấu tiếng Việt (chuẩn hóa Unicode NFD, bỏ dấu tổ hợp, đ/Đ tương đương d). Nội dung hiển thị giữ nguyên. |
 | category_id | BIGINT string | Lọc ngành. |
 | city | string <=100 | Tương thích legacy: tên thành phố khớp toàn bộ, không phân biệt hoa/thường; không dùng cùng locations. |
 | salary_min, salary_max | money | Khoảng lương giao nhau và cùng đơn vị. |
